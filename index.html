@@ -1,0 +1,482 @@
+Below is a complete HTML/CSS/JavaScript version.
+
+```html name=index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" width="device-width, initial-scale=1.0" />
+  <title>Jalsathi AI - Voice Complaint Assistant</title>
+  <style>
+    :root {
+      --primary: #0077b6;
+      --primary-dark: #023e8a;
+      --background: #eef7fb;
+      --card: #ffffff;
+      --text: #183b56;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      color: var(--text);
+      background: linear-gradient(135deg, #dff4ff, #f8fbff);
+    }
+
+    .container {
+      width: min(900px, 92%);
+      margin: 30px auto;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      margin: 0;
+      color: var(--primary-dark);
+    }
+
+    .header p {
+      margin-top: 8px;
+      color: #55748a;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 119, 182, 0.12);
+      margin-bottom: 20px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    select,
+    textarea,
+    input {
+      width: 100%;
+      border: 1px solid #c8dbe6;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 16px;
+      color: var(--text);
+    }
+
+    select {
+      width: auto;
+      min-width: 180px;
+    }
+
+    textarea {
+      min-height: 140px;
+      resize: vertical;
+      margin-top: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      transition: 0.2s ease;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .record-btn {
+      background: #e63946;
+      color: white;
+    }
+
+    .record-btn.listening {
+      background: #9d0208;
+      animation: pulse 1.2s infinite;
+    }
+
+    .generate-btn {
+      background: var(--primary);
+      color: white;
+    }
+
+    .copy-btn,
+    .download-btn,
+    .clear-btn {
+      background: #e7f3fa;
+      color: var(--primary-dark);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .status {
+      min-height: 24px;
+      color: #55748a;
+      margin-top: 10px;
+    }
+
+    .status.error {
+      color: #c1121f;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(230, 57, 70, 0.5); }
+      70% { box-shadow: 0 0 0 12px rgba(230, 57, 70, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(230, 57, 70, 0); }
+    }
+
+    @media (max-width: 600px) {
+      .fields {
+        grid-template-columns: 1fr;
+      }
+
+      .container {
+        margin-top: 16px;
+      }
+
+      .card {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>Jalsathi AI</h1>
+      <p>Speak your complaint and receive a ready-to-send letter</p>
+    </header>
+
+    <section class="card">
+      <div class="controls">
+        <label for="language">Language:</label>
+        <select id="language">
+          <option value="te-IN">తెలుగు (Telugu)</option>
+          <option value="en-IN">English (India)</option>
+        </select>
+
+        <button id="recordButton" class="record-btn" type="button">
+          🎤 Start Speaking
+        </button>
+      </div>
+
+      <div class="fields">
+        <div class="field">
+          <label for="name">Name</label>
+          <input id="name" type="text" placeholder="Your name" />
+        </div>
+
+        <div class="field">
+          <label for="phone">Phone number</label>
+          <input id="phone" type="tel" placeholder="Your phone number" />
+        </div>
+
+        <div class="field">
+          <label for="address">Address / Area</label>
+          <input id="address" type="text" placeholder="Water problem location" />
+        </div>
+
+        <div class="field">
+          <label for="authority">Complaint to</label>
+          <input id="authority" type="text" value="Municipal Water Department" />
+        </div>
+      </div>
+
+      <label for="transcript" style="display:block; margin-top:16px;">
+        Complaint in your own words
+      </label>
+      <textarea
+        id="transcript"
+        placeholder="You can speak, or type if voice recognition is unavailable."
+      ></textarea>
+
+      <div id="status" class="status" aria-live="polite"></div>
+
+      <div class="actions">
+        <button id="generateButton" class="generate-btn" type="button">
+          Create Complaint Letter
+        </button>
+        <button id="clearButton" class="clear-btn" type="button">
+          Clear
+        </button>
+      </div>
+    </section>
+
+    <section id="letterCard" class="card hidden">
+      <h2>Complaint Letter</h2>
+      <textarea id="letter" aria-label="Generated complaint letter"></textarea>
+
+      <div class="actions">
+        <button id="copyButton" class="copy-btn" type="button">Copy</button>
+        <button id="downloadButton" class="download-btn" type="button">
+          Download
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const recordButton = document.getElementById("recordButton");
+    const generateButton = document.getElementById("generateButton");
+    const clearButton = document.getElementById("clearButton");
+    const copyButton = document.getElementById("copyButton");
+    const downloadButton = document.getElementById("downloadButton");
+    const languageSelect = document.getElementById("language");
+    const transcript = document.getElementById("transcript");
+    const letter = document.getElementById("letter");
+    const letterCard = document.getElementById("letterCard");
+    const status = document.getElementById("status");
+
+    let recognition = null;
+    let isListening = false;
+    let finalTranscript = "";
+
+    if ("SpeechRecognition" in window || "webkitSpeechRecognition" in window) {
+      const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        isListening = true;
+        recordButton.classList.add("listening");
+        recordButton.textContent = "⏹ Stop Speaking";
+        status.textContent =
+          languageSelect.value === "te-IN"
+            ? "వింటోంది... ఇప్పుడు మీ ఫిర్యాదును మాట్లాడండి"
+            : "Listening... Please describe your complaint";
+      };
+
+      recognition.onresult = (event) => {
+        let interimTranscript = "";
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const text = event.results[i][0].transcript;
+
+          if (event.results[i].isFinal) {
+            finalTranscript += text + " ";
+          } else {
+            interimTranscript += text;
+          }
+        }
+
+        transcript.value = (finalTranscript + interimTranscript).trim();
+      };
+
+      recognition.onerror = (event) => {
+        status.classList.add("error");
+
+        if (event.error === "not-allowed") {
+          status.textContent =
+            "Microphone access denied. Allow microphone permission and try again.";
+        } else if (event.error === "no-speech") {
+          status.textContent = "No speech detected. Please try again.";
+        } else {
+          status.textContent = "Voice recognition error: " + event.error;
+        }
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        recordButton.classList.remove("listening");
+        recordButton.textContent = "🎤 Start Speaking";
+        status.classList.remove("error");
+
+        if (!status.textContent.startsWith("Microphone") &&
+            !status.textContent.startsWith("No speech")) {
+          status.textContent =
+            languageSelect.value === "te-IN"
+              ? "వాయిస్ నమోదు పూర్తైంది"
+              : "Voice capture completed";
+        }
+      };
+    } else {
+      recordButton.disabled = true;
+      status.classList.add("error");
+      status.textContent =
+        "Voice recognition is not supported in this browser. Please use Chrome or Edge.";
+    }
+
+    languageSelect.addEventListener("change", () => {
+      if (recognition) {
+        recognition.lang = languageSelect.value;
+      }
+
+      if (languageSelect.value === "te-IN") {
+        document.title = "జలసతి AI - వాయిస్ ఫిర్యాదు సహాయకుడు";
+      } else {
+        document.title = "Jalsathi AI - Voice Complaint Assistant";
+      }
+    });
+
+    if (recognition) {
+      recognition.lang = languageSelect.value;
+    }
+
+    recordButton.addEventListener("click", () => {
+      if (!recognition) return;
+
+      if (isListening) {
+        recognition.stop();
+        return;
+      }
+
+      finalTranscript = transcript.value.trim();
+      if (finalTranscript) finalTranscript += " ";
+
+      recognition.lang = languageSelect.value;
+      recognition.start();
+    });
+
+    generateButton.addEventListener("click", () => {
+      const name = document.getElementById("name").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const address = document.getElementById("address").value.trim();
+      const authority = document.getElementById("authority").value.trim();
+      const complaint = transcript.value.trim();
+
+      if (!complaint) {
+        status.classList.add("error");
+        status.textContent =
+          languageSelect.value === "te-IN"
+            ? "దయచేసి మీ ఫిర్యాదును మాట్లాడండి లేదా టైప్ చేయండి"
+            : "Please speak or type your complaint";
+        return;
+      }
+
+      status.classList.remove("error");
+
+      if (languageSelect.value === "te-IN") {
+        letter.value =
+`తేది: ${new Date().toLocaleDateName?.() || new Date().toLocaleDate("te-IN")}
+
+గౌరవనీయులైన అధికారులకు,
+${authority || "మున్సిపల్ నీటి శాఖ"},
+
+విషయం: నీటి వనరుల సంబంధిత ఫిర్యాదు
+
+మేడం/సార్,
+
+నా పేరు ${name || "________"}; నా ఫోన్ నంబర్ ${phone || "________"}.
+నా నివాస స్థలం/ప్రాంతం: ${address || "________"}.
+
+${complaint}
+
+అందువల్ల, ఈ సమస్యపై తక్షణంగా దృష్టి పెట్టి అవసరమైన చర్య తీసుకోవాలని వినయంగా కోరుతున్నాను.
+మీ స్పందనను అంచనా వేస్తున్నాను.
+
+ధన్యవాదాలతో,
+${name || "________"}
+ఫోన్: ${phone || "________"}
+చిరునామా: ${address || "________"}`;
+      } else {
+        letter.value =
+`Date: ${new Date().toLocaleDateString("en-IN")}
+
+To,
+${authority || "Municipal Water Department"}
+
+Subject: Complaint regarding water supply issue
+
+Respected Sir/Madam,
+
+My name is ${name || "________"} and my phone number is ${phone || "________"}.
+My address/area is ${address || "________"}.
+
+I would like to bring the following matter to your attention:
+
+${complaint}
+
+I respectfully request you to investigate this matter and take appropriate action at the earliest.
+
+Thank you.
+
+Yours sincerely,
+${name || "________"}
+Phone: ${phone || "________"}
+Address: ${address || "________"}`;
+      }
+
+      letterCard.classList.remove("hidden");
+      letterCard.scrollIntoView({ behavior: "smooth" });
+    });
+
+    copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(letter.value);
+        status.textContent =
+          languageSelect.value === "te-IN"
+            ? "లేఖ కాపీ అయింది"
+            : "Letter copied";
+      } catch {
+        letter.select();
+        document.execCommand("copy");
+      }
+    });
+
+    downloadButton.addEventListener("click", () => {
+      const blob = new Blob([letter.value], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "jalsathi-complaint-letter.txt";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    });
+
+    clearButton.addEventListener("click", () => {
+      transcript.value = "";
+      finalTranscript = "";
+      letter.value = "";
+      letterCard.classList.add("hidden");
+      status.textContent = "";
+      status.classList.remove("error");
+    });
+  </script>
+</body>
+</html>
+```
+
+Save it as `index.html`, then open it using Chrome or Edge. Microphone access and voice recognition require **HTTPS or `localhost`**.
